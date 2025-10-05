@@ -1,0 +1,100 @@
+# === PARAMETERS ===
+alpha  <- 0.55
+beta   <- 0.45
+gamma  <- 0.2
+lambda <- 0.25
+theta1 <- 0.5
+theta2 <- 0.3
+theta3 <- 0.2
+delta  <- 0.15
+
+w <- c(0.15, 0.15, 0.10, 0.05, 0.20, 0.10, 0.15, 0.10)   # Ethical weights
+v <- c(0.10, 0.10, 0.10, 0.15, 0.20, 0.10, 0.15, 0.10)   # Profitability weights
+
+
+# === NORMALIZE & TIME DECAY ===
+normalize <- function(x, all_vals) {
+  if (max(all_vals) == min(all_vals)) return(0)
+  return(2 * (x - min(all_vals)) / (max(all_vals) - min(all_vals)) - 1)
+}
+
+time_decay <- function(value, t, lambda = 0.25) {
+  return(value * exp(-lambda * t))
+}
+
+# FORMULA CALCULATION ===
+calculate_epcs_single <- function() {
+  cat("\n=== Ethicality–Profitability Composite Score (EPCS) Calculator ===\n")
+  
+  ticker <- readline("Enter ticker/company name: ")
+  
+  # --- Ethical inputs ---
+  Es <- as.numeric(readline("Enter Environmental score (Es): "))
+  Gs <- as.numeric(readline("Enter Governance score (Gs): "))
+  Ds <- as.numeric(readline("Enter Diversity score (Ds): "))
+  Ps <- as.numeric(readline("Enter Philanthropy score (Ps): "))
+  Cs <- as.numeric(readline("Enter Community score (Cs): "))
+  Rs <- as.numeric(readline("Enter Responsibility score (Rs): "))
+  Ls <- as.numeric(readline("Enter Labor score (Ls): "))
+  Ss <- as.numeric(readline("Enter Sustainability score (Ss): "))
+  
+  # --- Profitability inputs ---
+  Ap <- as.numeric(readline("Enter Asset productivity (Ap): "))
+  Ns <- as.numeric(readline("Enter Net sales growth (Ns): "))
+  t_Ns <- as.numeric(readline("Enter time since last Ns update (t_Ns): "))
+  Ar <- as.numeric(readline("Enter Accounts receivable turnover (Ar): "))
+  Ep <- as.numeric(readline("Enter Earnings performance (Ep): "))
+  t_Ep <- as.numeric(readline("Enter time since last Ep update (t_Ep): "))
+  Gm <- as.numeric(readline("Enter Gross margin (Gm): "))
+  If <- as.numeric(readline("Enter Investment factor (If): "))
+  t_If <- as.numeric(readline("Enter time since last If update (t_If): "))
+  Mr <- as.numeric(readline("Enter Market return (Mr): "))
+  t_Mr <- as.numeric(readline("Enter time since last Mr update (t_Mr): "))
+  Vr <- as.numeric(readline("Enter Value ratio (Vr): "))
+  
+  # --- Risk inputs ---
+  sigma <- as.numeric(readline("Enter volatility σ: "))
+  DD <- as.numeric(readline("Enter drawdown DD: "))
+  CR <- as.numeric(readline("Enter controversy risk CR: "))
+  
+  # --- Normalize ---
+  # Since this is single-entry, normalization assumes -1 to 1 based on itself
+  # You can replace this logic with min/max from a reference dataset if needed.
+  norm <- function(x) normalize(x, c(x))  # will return 0 unless replaced later
+  
+  # Ethicality vector
+  E_vec <- c(Es, Gs, Ds, Ps, Cs, Rs, Ls, Ss)
+  # Profitability vector
+  P_vec <- c(Ap, Ns, Ar, Ep, Gm, If, Mr, Vr)
+  
+  # --- Apply time decay to selected profitability metrics ---
+  Ns_adj <- time_decay(Ns, t_Ns, lambda)
+  Ep_adj <- time_decay(Ep, t_Ep, lambda)
+  If_adj <- time_decay(If, t_If, lambda)
+  Mr_adj <- time_decay(Mr, t_Mr, lambda)
+  
+  # Replace in profitability vector
+  P_adj <- c(Ap, Ns_adj, Ar, Ep_adj, Gm, If_adj, Mr_adj, Vr)
+  
+  # --- Compute components ---
+  E <- sum(E_vec * w)
+  G <- sum(P_adj * v)
+  R <- theta1 * sigma + theta2 * DD + theta3 * CR
+  MAM <- 1 + (delta * ((Es + Ls + Cs) / 3))
+  
+  # --- Composite Scores ---
+  EPCS_base <- (alpha * G + beta * E) * (1 - gamma * R)
+  EPCS_final <- EPCS_base * MAM
+  
+  cat("\n--- Results for", ticker, "---\n")
+  cat("Ethicality Score (E):", round(E, 4), "\n")
+  cat("Profitability Score (G):", round(G, 4), "\n")
+  cat("Risk Penalty (R):", round(R, 4), "\n")
+  cat("Mission Alignment Multiplier (MAM):", round(MAM, 4), "\n")
+  cat("EPCS Raw Score (EPCS_final):", round(EPCS_final, 4), "\n\n")
+  
+  return(list(Ticker = ticker, E = E, G = G, R = R, MAM = MAM, EPCS_final = EPCS_final))
+}
+
+# --- RUN THE INTERACTIVE CALCULATOR ---
+calculate_epcs_single()
